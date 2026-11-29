@@ -13,12 +13,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0e0d0b;ove
 #loading .fill{width:0;height:100%;background:#c4aa70;transition:width .2s}
 #loading .msg{font-size:16px;color:#b8a97c;min-height:1.6em;text-align:center;padding:0 24px}
 #loading .ver{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px;color:#6f664f}
-</style><link id="-gd-engine-icon" rel="icon" type="image/png" href="chuyao_202611291816_750aa27.icon.png" />
-<link rel="apple-touch-icon" href="chuyao_202611291816_750aa27.apple-touch-icon.png"/>
+</style><link id="-gd-engine-icon" rel="icon" type="image/png" href="chuyao_202611292321_03c1c4c.icon.png" />
+<link rel="apple-touch-icon" href="chuyao_202611292321_03c1c4c.apple-touch-icon.png"/>
 </head>
 <body><canvas id="canvas" tabindex="0">瀏覽器需支援 WebGL 2。</canvas>
 <div id="loading"><div class="title">初謠</div><div class="bar"><div class="fill" id="fill"></div></div><div class="msg" id="msg">載入中…</div><div class="ver" id="ver"></div></div>
-<script src="chuyao_202611291816_750aa27.js"></script>
+<script src="chuyao_202611292321_03c1c4c.js"></script>
 <script>
 // 11-25 手機發燙：省電限速。遊戲（scripts/power_saver.gd）把 window.chuyaoFps 設成 30 或 60；
 // 30 時每隔一拍才讓遊戲跑一次，中間 CPU／顯示卡完全休息（Godot 自己的 max_fps 在網頁上是空轉等待，反而更耗電）。
@@ -27,7 +27,7 @@ window.chuyaoFps=60;
  window.requestAnimationFrame=cb=>{const tick=t=>{const fps=window.chuyaoFps||60;
   if(fps<60&&t-last<1000/fps-4){raf(tick);return;}
   last=t;cb(t);};return raf(tick);};})();
-const BUILD_VERSION='2026-11-29 18:16 750aa27';
+const BUILD_VERSION='2026-11-29 23:21 03c1c4c';
 const msg=document.getElementById('msg'),fill=document.getElementById('fill');
 document.getElementById('ver').textContent=BUILD_VERSION;
 // 防止手機瀏覽器的縮放、雙擊放大、下拉重新整理、長按選單。
@@ -51,7 +51,7 @@ async function versionOk(){
 }
 (async()=>{
  if(!await versionOk())return;
- const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"chuyao_202611291816_750aa27","experimentalVK":false,"fileSizes":{"chuyao_202611291816_750aa27.pck":71570864,"chuyao_202611291816_750aa27.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+ const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"chuyao_202611292321_03c1c4c","experimentalVK":false,"fileSizes":{"chuyao_202611292321_03c1c4c.pck":71893852,"chuyao_202611292321_03c1c4c.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
  const engine=new Engine(config);
  const missing=Engine.getMissingFeatures({threads:false});
  if(missing.length){msg.textContent='這個瀏覽器不支援遊戲所需功能（'+missing.join('、')+'）。請改用新版 Chrome 或 Safari。';return;}
