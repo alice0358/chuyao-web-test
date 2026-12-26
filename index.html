@@ -13,8 +13,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0e0d0b;ove
 #loading .fill{width:0;height:100%;background:#c4aa70;transition:width .2s}
 #loading .msg{font-size:16px;color:#b8a97c;min-height:1.6em;text-align:center;padding:0 24px}
 #loading .ver{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px;color:#6f664f}
-</style><link id="-gd-engine-icon" rel="icon" type="image/png" href="chuyao_202612261655_6edcbe81.icon.png" />
-<link rel="apple-touch-icon" href="chuyao_202612261655_6edcbe81.apple-touch-icon.png"/>
+#crash{position:fixed;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));font:12px/1.5 sans-serif;color:#e2c27a;text-align:center;padding:4px 16px;background:#0e0d0bcc;z-index:6;pointer-events:none}
+</style><link id="-gd-engine-icon" rel="icon" type="image/png" href="chuyao_202612262226_1c32066f.icon.png" />
+<link rel="apple-touch-icon" href="chuyao_202612262226_1c32066f.apple-touch-icon.png"/>
 </head>
 <body><canvas id="canvas" tabindex="0">瀏覽器需支援 WebGL 2。</canvas>
 <div id="loading"><div class="title">初謠</div><div class="bar"><div class="fill" id="fill"></div></div><div class="msg" id="msg">載入中…</div><div class="ver" id="ver"></div></div>
@@ -27,7 +28,7 @@ if(LAB_SITE&&new URLSearchParams(location.search).get('lab')==='1'){
   window.chuyaoLab=true;
 }
 </script>
-<script src="chuyao_202612261655_6edcbe81.js"></script>
+<script src="chuyao_202612262226_1c32066f.js"></script>
 <script>
 // 11-25 手機發燙：省電限速。遊戲（src/core/power_saver.gd）把 window.chuyaoFps 設成 30 或 60；
 // 30 時每隔一拍才讓遊戲跑一次，中間 CPU／顯示卡完全休息（Godot 自己的 max_fps 在網頁上是空轉等待，反而更耗電）。
@@ -36,9 +37,40 @@ window.chuyaoFps=60;
  window.requestAnimationFrame=cb=>{const tick=t=>{const fps=window.chuyaoFps||60;
   if(fps<60&&t-last<1000/fps-4){raf(tick);return;}
   last=t;cb(t);};return raf(tick);};})();
-const BUILD_VERSION='2026-12-26 16:55 6edcbe81';
+const BUILD_VERSION='2026-12-26 22:26 1c32066f';
+// 閃退紀錄：遊戲（src/core/last_spot.gd）每 5 秒報一次在哪一頁。正常離開或切到背景會標記 shut，
+// 沒標記就是玩到一半被關掉，下次在測試站開啟時顯示最後那一筆 20 秒（不擋點擊），並留最近 5 次。只存在這台裝置。
+const SPOT='chuyao.spot',CRASHES='chuyao.crashes',spotStart=Date.now();
+const readSpot=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
+const saveSpot=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+let spot=null;
+const shutSpot=on=>{if(spot){spot.shut=on;saveSpot(SPOT,spot);}};
+window.chuyaoSpot=(note,heap)=>{
+ spot=Object.assign({at:Date.now(),min:Math.round((Date.now()-spotStart)/60000),heap:Math.round(heap/1048576),
+  packs:Math.round((window.chuyaoPacks?window.chuyaoPacks.tempBytes:0)/1048576),ver:BUILD_VERSION,shut:document.hidden},note);
+ saveSpot(SPOT,spot);
+};
+document.addEventListener('visibilitychange',()=>shutSpot(document.hidden));
+window.addEventListener('pagehide',()=>shutSpot(true));
+window.addEventListener('pageshow',()=>shutSpot(false));
+function lastCrash(){
+ const last=readSpot(SPOT);
+ try{localStorage.removeItem(SPOT);}catch(e){}
+ if(!last||last.shut)return;
+ const all=readSpot(CRASHES);
+ saveSpot(CRASHES,[last].concat(Array.isArray(all)?all:[]).slice(0,5));
+ if(!LAB_SITE)return;
+ const t=new Date(last.at),two=n=>String(n).padStart(2,'0');
+ const note=document.createElement('div');
+ note.id='crash';
+ note.textContent='上次中斷 '+two(t.getHours())+':'+two(t.getMinutes())+'　'+last.page+(last.wide?' 橫版':'')+
+  '　玩了 '+last.min+' 分　記憶體 '+last.heap+'＋圖 '+last.tex+'＋包 '+last.packs+' MB';
+ document.body.appendChild(note);
+ setTimeout(()=>note.remove(),20000);
+}
 const msg=document.getElementById('msg'),fill=document.getElementById('fill');
 document.getElementById('ver').textContent=BUILD_VERSION;
+lastCrash();
 // 防止手機瀏覽器的縮放、雙擊放大、下拉重新整理、長按選單。
 for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -75,7 +107,7 @@ function cleanAddress(){
 }
 (async()=>{
  if(await movedToLive())return;
- const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"chuyao_202612261655_6edcbe81","experimentalVK":false,"fileSizes":{"chuyao_202612261655_6edcbe81.pck":80481464,"chuyao_202612261655_6edcbe81.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+ const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"chuyao_202612262226_1c32066f","experimentalVK":false,"fileSizes":{"chuyao_202612262226_1c32066f.pck":80623264,"chuyao_202612262226_1c32066f.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
  const engine=new Engine(config);
  const missing=Engine.getMissingFeatures({threads:false});
  if(missing.length){msg.textContent='這個瀏覽器不支援遊戲所需功能（'+missing.join('、')+'）。請改用新版 Chrome 或 Safari。';return;}
