@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>《初謠》背景音樂試聽</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17382e; background: #f4efe4 }
+  * { box-sizing: border-box }
+  body { max-width: 34rem; margin: auto; padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)) }
+  h1 { margin: 0 0 .5rem; font-size: 1.55rem }
+  p { margin: 0 0 .8rem; line-height: 1.45 }
+  #browser { overflow-wrap: anywhere; color: #48584c; font-size: .85rem }
+  ul { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: 9px }
+  li { background: #fffaf0; border: 1px solid #c7ccba; border-radius: .7rem; padding: .5rem .65rem; display: grid; gap: .35rem; grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+  button { min-height: 56px; width: 100%; border: 0; border-radius: .5rem; background: #265743; color: #fff; font: inherit; font-weight: 600; padding: .4rem .6rem; text-align: left; touch-action: manipulation }
+  button[aria-pressed="true"] { background: #162f26 }
+  button:focus-visible { outline: 3px solid #a14c31; outline-offset: 2px }
+  #stop { width: auto; background: #f8e9d0; color: #552f25; border: 1px solid #bd9b6d; margin-top: .8rem; text-align: center }
+  .listen { font-size: 1rem; font-weight: 600 }
+  .status { grid-column: 1 / -1; min-height: 1.3rem; font-size: .88rem; overflow-wrap: anywhere }
+</style>
+</head>
+<body>
+<h1>《初謠》背景音樂試聽</h1>
+<p>每種播法使用同一首曲子的前 60 秒。點一下開始，聽起來正常或走音請記下代號。</p>
+<p id="browser"></p>
+<ul>
+  <li><button type="button" data-mode="A" aria-pressed="false">A　原生音訊</button><span class="listen">正常／走音</span><output class="status">未播放</output></li>
+  <li><button type="button" data-mode="B" aria-pressed="false">B　串流・預設取樣</button><span class="listen">正常／走音</span><output class="status">未播放</output></li>
+  <li><button type="button" data-mode="C" aria-pressed="false">C　串流・48000 Hz</button><span class="listen">正常／走音</span><output class="status">未播放</output></li>
+  <li><button type="button" data-mode="D" aria-pressed="false">D　串流・44100 Hz</button><span class="listen">正常／走音</span><output class="status">未播放</output></li>
+  <li><button type="button" data-mode="E" aria-pressed="false">E　先解碼・預設取樣</button><span class="listen">正常／走音</span><output class="status">未播放</output></li>
+  <li><button type="button" data-mode="F1" aria-pressed="false">F1　AAC・44100 Hz</button><span class="listen">正常／走音</span><output class="status">檢查檔案中</output></li>
+  <li><button type="button" data-mode="F2" aria-pressed="false">F2　AAC・48000 Hz</button><span class="listen">正常／走音</span><output class="status">檢查檔案中</output></li>
+</ul>
+<button type="button" id="stop">停止播放</button>
+<script>
+  const track = "bgm/album_02.ogg";
+  const aac = { F1: "bgm/album_02_44k.m4a", F2: "bgm/album_02_48k.m4a" };
+  const supportsContext = window.AudioContext || window.webkitAudioContext;
+  const seconds = 60;
+  const buttons = Array.from(document.querySelectorAll("button[data-mode]"));
+  const availability = new Map();
+  let active;
+  let trackBytes;
+  document.querySelector("#browser").textContent = "瀏覽器：" + navigator.userAgent;
+
+  function getTrack() {
+    if (!trackBytes) {
+      trackBytes = fetch(track).then(response => {
+        if (!response.ok) throw new Error("曲檔讀取失敗");
+        return response.arrayBuffer();
+      }).catch(error => {
+        trackBytes = undefined;
+        throw error;
+      });
+    }
+    return trackBytes;
+  }
+
+  // 先載入 E 的曲檔。實際解碼與喚醒 AudioContext 仍由播放手勢開始。
+  getTrack().catch(() => {});
+
+  function status(item, text) {
+    item.output.textContent = (item.context ? item.context.sampleRate + " Hz" : "原生音訊・無 AudioContext")
+      + " · " + text;
+  }
+
+  function stop(item = active, text = "已停止") {
+    if (!item || item !== active) return;
+    active = undefined;
+    item.button.setAttribute("aria-pressed", "false");
+    clearTimeout(item.timer);
+    if (item.media) {
+      item.media.pause();
+      item.media.removeAttribute("src");
+      item.media.load();
+    }
+    if (item.source) item.source.disconnect();
+    if (item.context) void item.context.close().catch(() => {});
+    status(item, text);
+  }
+
+  function started(item) {
+    if (item !== active) return;
+    clearTimeout(item.timer);
+    const delay = Math.round(performance.now() - item.click);
+    status(item, "播放中 · " + delay + " ms");
+  }
+
+  function playMedia(item, mode) {
+    const media = new Audio(aac[mode] || track);
+    item.media = media;
+    media.preload = "auto";
+    media.volume = 1;
+    media.addEventListener("playing", () => started(item), { once: true });
+    media.addEventListener("ended", () => stop(item, "試聽結束"));
+    media.addEventListener("timeupdate", () => {
+      if (media.currentTime >= seconds) stop(item, "試聽結束");
+    });
+    if (item.context) {
+      item.source = item.context.createMediaElementSource(media);
+      item.source.connect(item.context.destination);
+    }
+    return media.play();
+  }
+
+  async function playBuffer(item, resumed) {
+    const bytes = await getTrack();
+    if (item !== active) return;
+    const buffer = await item.context.decodeAudioData(bytes.slice(0));
+    await resumed;
+    if (item !== active) return;
+    item.source = item.context.createBufferSource();
+    item.source.buffer = buffer;
+    item.source.connect(item.context.destination);
+    item.source.onended = () => stop(item, "試聽結束");
+    item.source.start(0, 0, Math.min(seconds, buffer.duration));
+    started(item);
+  }
+
+  function play(button) {
+    stop();
+    const mode = button.dataset.mode;
+    const item = { button, output: button.parentElement.querySelector("output"), click: performance.now() };
+    if (availability.get(mode) === false) {
+      item.output.textContent = "檔案還沒放";
+      return;
+    }
+    active = item;
+    button.setAttribute("aria-pressed", "true");
+    try {
+      let resumed = Promise.resolve();
+      if ("BCDE".includes(mode)) {
+        if (!supportsContext) throw new Error("瀏覽器不支援 Web Audio");
+        const rate = { C: 48000, D: 44100 }[mode];
+        item.context = rate ? new supportsContext({ sampleRate: rate }) : new supportsContext();
+        resumed = item.context.resume();
+      }
+      status(item, "正在開始");
+      item.timer = setTimeout(() => {
+        if (item === active) status(item, "超過 1 秒，正在等音訊");
+      }, 1000);
+      // 兩種手勢敏感操作都在目前的點擊呼叫堆疊啟動，沒有先 await 網路。
+      const playing = mode === "E" ? playBuffer(item, resumed) : playMedia(item, mode);
+      Promise.all([resumed, playing]).catch(error => {
+        stop(item, availability.get(mode) === false ? "檔案還沒放" : "無法播放：" + error.message);
+      });
+    } catch (error) {
+      stop(item, "無法播放：" + error.message);
+    }
+  }
+
+  for (const button of buttons) {
+    const mode = button.dataset.mode;
+    button.addEventListener("click", () => play(button));
+    if (!aac[mode]) continue;
+    fetch(aac[mode], { method: "HEAD" }).then(response => {
+      if (!response.ok && response.status !== 404) throw new Error();
+      availability.set(mode, response.ok);
+      if (active?.button !== button) button.parentElement.querySelector("output").textContent =
+        response.ok ? "未播放" : "檔案還沒放";
+    }).catch(() => {
+      if (active?.button !== button) button.parentElement.querySelector("output").textContent = "無法確認曲檔，仍可點擊試播";
+    });
+  }
+  document.querySelector("#stop").addEventListener("click", () => stop());
+  window.addEventListener("pagehide", () => stop());
+</script>
+</body>
+</html>
